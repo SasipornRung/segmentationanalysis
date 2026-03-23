@@ -1,0 +1,1492 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Survey Intelligence Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;500;600;700;800;900&family=DM+Mono:wght@400;500&family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,600;0,9..40,700;0,9..40,800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+:root {
+  --bg:       #060b14;
+  --bg2:      #0c1525;
+  --surface:  #111d30;
+  --surface2: #162240;
+  --border:   rgba(56,189,248,0.12);
+  --border2:  rgba(255,255,255,0.06);
+  --text:     #e2eaf4;
+  --muted:    #64748b;
+  --dim:      #334155;
+  --blue:     #38bdf8;
+  --teal:     #2dd4bf;
+  --coral:    #f97316;
+  --amber:    #f59e0b;
+  --violet:   #a78bfa;
+  --green:    #34d399;
+  --rose:     #fb7185;
+  --gold:     #fbbf24;
+
+  --seg-tester:   #a78bfa;
+  --seg-research: #34d399;
+  --seg-creator:  #f97316;
+  --seg-all:      #38bdf8;
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Noto Sans Thai', sans-serif;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ── SCANLINE TEXTURE ── */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 2px,
+    rgba(0,0,0,0.04) 2px,
+    rgba(0,0,0,0.04) 4px
+  );
+  pointer-events: none;
+  z-index: 1000;
+}
+
+/* ── SIDEBAR ── */
+#sidebar {
+  position: fixed;
+  left: 0; top: 0; bottom: 0;
+  width: 220px;
+  background: var(--bg2);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  padding: 28px 0;
+  z-index: 100;
+}
+
+.sidebar-logo {
+  padding: 0 24px 28px;
+  border-bottom: 1px solid var(--border2);
+  margin-bottom: 20px;
+}
+
+.sidebar-logo .logo-label {
+  font-family: 'DM Mono', monospace;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--blue);
+  line-height: 1;
+}
+
+.sidebar-logo .logo-sub {
+  font-size: 10px;
+  color: var(--muted);
+  margin-top: 4px;
+  font-family: 'DM Mono', monospace;
+}
+
+.nav-section-label {
+  font-size: 9px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--dim);
+  padding: 0 24px;
+  margin-bottom: 8px;
+  font-family: 'DM Mono', monospace;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 24px;
+  font-size: 13px;
+  color: var(--muted);
+  cursor: pointer;
+  transition: all 0.2s;
+  border-left: 2px solid transparent;
+  text-decoration: none;
+}
+
+.nav-item:hover { color: var(--text); background: rgba(56,189,248,0.05); }
+.nav-item.active { color: var(--blue); border-left-color: var(--blue); background: rgba(56,189,248,0.07); }
+
+.nav-icon { font-size: 15px; width: 20px; text-align: center; }
+
+/* ── SEGMENT FILTER ── */
+.seg-filter {
+  margin: 20px 16px 0;
+  padding-top: 20px;
+  border-top: 1px solid var(--border2);
+}
+
+.seg-filter-label {
+  font-size: 9px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--dim);
+  margin-bottom: 10px;
+  padding: 0 8px;
+  font-family: 'DM Mono', monospace;
+}
+
+.seg-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: none;
+  cursor: pointer;
+  font-family: 'Noto Sans Thai', sans-serif;
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 4px;
+  transition: all 0.2s;
+  text-align: left;
+}
+
+.seg-btn:hover { background: rgba(255,255,255,0.04); color: var(--text); }
+
+.seg-btn.active-all    { background: rgba(56,189,248,0.1);  border-color: rgba(56,189,248,0.3);  color: var(--blue); }
+.seg-btn.active-tester { background: rgba(167,139,250,0.1); border-color: rgba(167,139,250,0.3); color: var(--violet); }
+.seg-btn.active-research { background: rgba(52,211,153,0.1); border-color: rgba(52,211,153,0.3); color: var(--green); }
+.seg-btn.active-creator  { background: rgba(249,115,22,0.1);  border-color: rgba(249,115,22,0.3);  color: var(--coral); }
+
+.seg-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.seg-count-badge {
+  margin-left: auto;
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+}
+
+/* ── MAIN CONTENT ── */
+#main {
+  margin-left: 220px;
+  padding: 24px 28px;
+  min-height: 100vh;
+}
+
+/* ── HEADER ── */
+.dash-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 28px;
+}
+
+.dash-title {
+  font-family: 'DM Sans', 'Noto Sans Thai', sans-serif;
+  font-size: clamp(18px, 1.8vw, 22px);
+  font-weight: 800;
+  color: var(--text);
+  line-height: 1.1;
+}
+
+.dash-subtitle {
+  font-size: 13px;
+  color: var(--muted);
+  margin-top: 4px;
+}
+
+.seg-indicator {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 100px;
+  font-size: 12px;
+  color: var(--text);
+  font-family: 'DM Mono', monospace;
+  transition: all 0.3s;
+}
+
+.seg-indicator-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: var(--blue);
+  transition: background 0.3s;
+}
+
+/* ── KPI ROW ── */
+.kpi-row {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 10px;
+  margin-bottom: 22px;
+}
+
+.kpi-card {
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: 14px;
+  padding: 14px 16px;
+  position: relative;
+  overflow: hidden;
+  transition: border-color 0.3s, transform 0.2s;
+  min-width: 0;
+}
+
+.kpi-card:hover { transform: translateY(-2px); border-color: var(--border); }
+
+.kpi-card::after {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--blue), transparent);
+  opacity: 0.4;
+}
+
+.kpi-label {
+  font-size: 10px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--muted);
+  font-family: 'DM Mono', monospace;
+  margin-bottom: 6px;
+}
+
+.kpi-value {
+  font-family: 'DM Sans', 'Noto Sans Thai', sans-serif;
+  font-size: clamp(18px, 1.8vw, 26px);
+  font-weight: 800;
+  line-height: 1;
+  color: var(--text);
+  transition: all 0.4s;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.kpi-sub {
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 4px;
+}
+
+.kpi-delta {
+  font-size: 11px;
+  margin-top: 6px;
+  font-family: 'DM Mono', monospace;
+}
+
+.delta-pos { color: var(--green); }
+.delta-neg { color: var(--rose); }
+
+/* ── GRID LAYOUTS ── */
+.grid-2-3 { display: grid; grid-template-columns: 2fr 3fr; gap: 18px; margin-bottom: 18px; }
+.grid-3-2 { display: grid; grid-template-columns: 3fr 2fr; gap: 18px; margin-bottom: 18px; }
+.grid-3   { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-bottom: 18px; }
+.grid-2   { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-bottom: 18px; }
+
+/* ── PANEL ── */
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: 16px;
+  padding: 22px 24px;
+  position: relative;
+  overflow: hidden;
+}
+
+.panel-title {
+  font-size: 11px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--muted);
+  font-family: 'DM Mono', monospace;
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.panel-title::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border2);
+}
+
+/* ── CHART WRAP ── */
+.chart-wrap {
+  position: relative;
+  width: 100%;
+}
+
+/* ── SEGMENT CARDS (clickable) ── */
+.seg-cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.seg-card {
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: 14px;
+  padding: 20px;
+  cursor: pointer;
+  transition: all 0.25s;
+  position: relative;
+  overflow: hidden;
+}
+
+.seg-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+
+.seg-card:hover { transform: translateY(-2px); }
+
+.seg-card.tester  { --seg-color: var(--seg-tester); }
+.seg-card.research { --seg-color: var(--seg-research); }
+.seg-card.creator  { --seg-color: var(--seg-creator); }
+
+.seg-card.selected { border-color: var(--seg-color); box-shadow: 0 0 0 1px var(--seg-color), 0 8px 24px -4px rgba(0,0,0,0.4); }
+
+.seg-card-bar {
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 3px;
+  background: var(--seg-color);
+  border-radius: 3px 3px 0 0;
+}
+
+.seg-card-icon { font-size: 22px; margin-bottom: 10px; }
+
+.seg-card-name {
+  font-family: 'DM Sans', 'Noto Sans Thai', sans-serif;
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--seg-color);
+  margin-bottom: 4px;
+}
+
+.seg-card-count {
+  font-family: 'DM Sans', 'Noto Sans Thai', sans-serif;
+  font-size: 26px;
+  font-weight: 800;
+  color: var(--text);
+  line-height: 1;
+}
+
+.seg-card-pct {
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 12px;
+}
+
+.seg-stats-row {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.seg-stat-item {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+}
+
+.seg-stat-key { color: var(--muted); }
+.seg-stat-val { font-family: 'DM Mono', monospace; color: var(--text); }
+
+/* ── EXPANDED PROFILE PANEL ── */
+#profile-panel {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 24px;
+  margin-bottom: 18px;
+  display: none;
+  animation: slideDown 0.3s ease;
+}
+
+@keyframes slideDown {
+  from { opacity: 0; transform: translateY(-10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.profile-header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.profile-icon { font-size: 36px; }
+
+.profile-title {
+  font-family: 'DM Sans', 'Noto Sans Thai', sans-serif;
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.profile-close {
+  margin-left: auto;
+  background: none;
+  border: none;
+  color: var(--muted);
+  font-size: 20px;
+  cursor: pointer;
+  padding: 4px;
+  transition: color 0.2s;
+}
+.profile-close:hover { color: var(--text); }
+
+.profile-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+.profile-metric {
+  background: var(--surface);
+  border-radius: 10px;
+  padding: 14px;
+  border: 1px solid var(--border2);
+}
+
+.profile-metric-val {
+  font-family: 'DM Sans', 'Noto Sans Thai', sans-serif;
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.profile-metric-label {
+  font-size: 10px;
+  color: var(--muted);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  font-family: 'DM Mono', monospace;
+  margin-top: 4px;
+}
+
+.profile-description {
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.7;
+  padding: 14px;
+  background: var(--surface);
+  border-radius: 10px;
+  border-left: 3px solid var(--seg-color);
+}
+
+/* ── TIER CARDS ── */
+.tier-cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.tier-card {
+  background: var(--surface);
+  border-radius: 14px;
+  padding: 20px;
+  cursor: pointer;
+  border: 1px solid var(--border2);
+  transition: all 0.25s;
+  position: relative;
+  overflow: hidden;
+}
+
+.tier-card:hover { transform: translateY(-2px); }
+
+.tier-card.gold-card   { --tier-color: var(--gold); }
+.tier-card.silver-card { --tier-color: #94a3b8; }
+.tier-card.bronze-card { --tier-color: #b45309; }
+
+.tier-card.tier-selected { border-color: var(--tier-color); box-shadow: 0 0 0 1px var(--tier-color); }
+
+.tier-bar {
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 3px;
+  background: var(--tier-color);
+}
+
+.tier-medal { font-size: 28px; margin-bottom: 8px; }
+
+.tier-name {
+  font-family: 'DM Sans', 'Noto Sans Thai', sans-serif;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--tier-color);
+  margin-bottom: 4px;
+}
+
+.tier-count {
+  font-family: 'DM Sans', 'Noto Sans Thai', sans-serif;
+  font-size: 28px;
+  font-weight: 800;
+  color: var(--text);
+  line-height: 1;
+}
+
+.tier-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+.tier-criteria {
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.6;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border2);
+}
+
+/* ── EXPANDED TIER PANEL ── */
+#tier-panel {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 24px;
+  margin-bottom: 18px;
+  display: none;
+  animation: slideDown 0.3s ease;
+}
+
+/* ── FUNNEL ── */
+.funnel-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.funnel-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.funnel-label {
+  font-size: 11px;
+  color: var(--muted);
+  width: 140px;
+  flex-shrink: 0;
+  text-align: right;
+  font-family: 'DM Mono', monospace;
+}
+
+.funnel-bar-bg {
+  flex: 1;
+  background: var(--bg);
+  border-radius: 6px;
+  height: 32px;
+  overflow: hidden;
+}
+
+.funnel-bar-fill {
+  height: 100%;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  padding-left: 12px;
+  font-size: 12px;
+  font-weight: 700;
+  font-family: 'DM Mono', monospace;
+  transition: width 0.8s cubic-bezier(.4,0,.2,1);
+}
+
+.funnel-val {
+  font-family: 'DM Sans', 'Noto Sans Thai', sans-serif;
+  font-size: 14px;
+  font-weight: 800;
+  width: 55px;
+  text-align: right;
+  flex-shrink: 0;
+}
+
+/* ── SO WHAT BOX ── */
+.so-what {
+  background: rgba(56,189,248,0.05);
+  border: 1px solid rgba(56,189,248,0.18);
+  border-left: 3px solid var(--blue);
+  border-radius: 8px;
+  padding: 12px 16px;
+  font-size: 12px;
+  color: var(--blue);
+  line-height: 1.7;
+}
+
+.so-what strong { color: var(--text); }
+
+/* ── RETENTION BARS ── */
+.retention-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.ret-label { font-size: 12px; color: var(--muted); width: 80px; flex-shrink: 0; }
+.ret-bar-bg { flex: 1; background: var(--bg); border-radius: 6px; height: 28px; overflow: hidden; }
+.ret-bar-fill {
+  height: 100%;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  padding-left: 10px;
+  font-size: 11px;
+  font-weight: 700;
+  font-family: 'DM Mono', monospace;
+  transition: width 0.8s cubic-bezier(.4,0,.2,1);
+}
+.ret-val { font-family: 'DM Sans', 'Noto Sans Thai', sans-serif; font-size: 14px; font-weight: 800; width: 55px; text-align: right; }
+
+/* ── TOPIC LIST ── */
+.topic-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 7px;
+}
+
+.topic-name { font-size: 12px; color: var(--text); width: 100px; flex-shrink: 0; }
+.topic-bar-bg { flex: 1; background: var(--bg); border-radius: 4px; height: 20px; overflow: hidden; }
+.topic-bar-fill { height: 100%; border-radius: 4px; transition: width 0.6s ease; }
+.topic-count { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--muted); width: 50px; text-align: right; }
+
+/* ── GAP METRICS ── */
+.gap-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.gap-metric {
+  background: var(--bg);
+  border-radius: 10px;
+  padding: 12px;
+  text-align: center;
+  border: 1px solid var(--border2);
+}
+
+.gap-metric-val {
+  font-family: 'DM Sans', 'Noto Sans Thai', sans-serif;
+  font-size: clamp(18px, 1.8vw, 22px);
+  font-weight: 800;
+  color: var(--blue);
+}
+
+.gap-metric-label {
+  font-size: 10px;
+  color: var(--muted);
+  font-family: 'DM Mono', monospace;
+  margin-top: 3px;
+}
+
+/* ── SECTION ANCHOR ── */
+.section { margin-bottom: 8px; }
+.section-divider {
+  font-family: 'DM Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--dim);
+  margin-bottom: 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.section-divider::after { content: ''; flex: 1; height: 1px; background: var(--border2); }
+
+/* ── SCROLL TO TOP ── */
+#scroll-top {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  width: 36px;
+  height: 36px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 14px;
+  color: var(--muted);
+  transition: all 0.2s;
+  opacity: 0;
+  z-index: 200;
+}
+#scroll-top:hover { color: var(--blue); border-color: var(--blue); }
+#scroll-top.visible { opacity: 1; }
+
+/* ── ANIMATE IN ── */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.fade-in { animation: fadeUp 0.5s ease both; }
+.fade-in-2 { animation: fadeUp 0.5s 0.1s ease both; }
+.fade-in-3 { animation: fadeUp 0.5s 0.2s ease both; }
+.fade-in-4 { animation: fadeUp 0.5s 0.3s ease both; }
+</style>
+</head>
+<body>
+
+<!-- ── SIDEBAR ── -->
+<nav id="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-label">Survey Intel</div>
+    <div class="logo-sub">Jan 2025 – Mar 2026</div>
+  </div>
+
+  <div class="nav-section-label">Sections</div>
+  <a class="nav-item active" href="#overview" onclick="setNav(this)"><span class="nav-icon">◉</span> Overview</a>
+  <a class="nav-item" href="#segments" onclick="setNav(this)"><span class="nav-icon">◈</span> Segments</a>
+  <a class="nav-item" href="#retention" onclick="setNav(this)"><span class="nav-icon">◎</span> Retention</a>
+  <a class="nav-item" href="#topics" onclick="setNav(this)"><span class="nav-icon">◆</span> Topics</a>
+  <a class="nav-item" href="#targeting" onclick="setNav(this)"><span class="nav-icon">◐</span> Targeting</a>
+
+  <!-- SEGMENT FILTER -->
+  <div class="seg-filter">
+    <div class="seg-filter-label">Filter Segment</div>
+    <button class="seg-btn active-all" onclick="setSegment('all', this)">
+      <span class="seg-dot" style="background:var(--blue)"></span>
+      ทั้งหมด
+      <span class="seg-count-badge">16,557</span>
+    </button>
+    <button class="seg-btn" onclick="setSegment('tester', this)">
+      <span class="seg-dot" style="background:var(--violet)"></span>
+      Tester
+      <span class="seg-count-badge">8,180</span>
+    </button>
+    <button class="seg-btn" onclick="setSegment('research', this)">
+      <span class="seg-dot" style="background:var(--green)"></span>
+      Research
+      <span class="seg-count-badge">6,321</span>
+    </button>
+    <button class="seg-btn" onclick="setSegment('creator', this)">
+      <span class="seg-dot" style="background:var(--coral)"></span>
+      Creator
+      <span class="seg-count-badge">2,056</span>
+    </button>
+  </div>
+</nav>
+
+<!-- ── MAIN ── -->
+<main id="main">
+
+  <!-- HEADER -->
+  <div class="dash-header fade-in">
+    <div>
+      <div class="dash-title">Consumer Intelligence Dashboard</div>
+      <div class="dash-subtitle">จาก Survey Data สู่ Actionable Lead List · 59 Campaigns Analyzed</div>
+    </div>
+    <div class="seg-indicator" id="seg-indicator">
+      <div class="seg-indicator-dot" id="seg-dot"></div>
+      <span id="seg-label-text">ทั้งหมด · 16,557 คน</span>
+    </div>
+  </div>
+
+  <!-- KPI ROW -->
+  <div class="kpi-row fade-in-2" id="overview">
+    <div class="kpi-card">
+      <div class="kpi-label">Unique Users</div>
+      <div class="kpi-value" id="kpi-users">16,557</div>
+      <div class="kpi-sub">ผ่าน PDPA consent</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Total Events</div>
+      <div class="kpi-value" id="kpi-events">43,719</div>
+      <div class="kpi-sub">การตอบแบบสอบถาม</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Avg Campaigns</div>
+      <div class="kpi-value" id="kpi-avg">2.6</div>
+      <div class="kpi-sub">ต่อคน</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Has Social</div>
+      <div class="kpi-value" id="kpi-social">17.4%</div>
+      <div class="kpi-sub" id="kpi-social-sub">2,881 คน</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">PDPA Explicit</div>
+      <div class="kpi-value" id="kpi-pdpa">89.7%</div>
+      <div class="kpi-sub">14,851 คน</div>
+    </div>
+  </div>
+
+  <!-- SEGMENTS SECTION -->
+  <div class="section" id="segments">
+    <div class="section-divider">Segment Overview</div>
+
+    <div class="seg-cards fade-in-3">
+      <div class="seg-card tester" onclick="toggleProfile('tester')" id="seg-card-tester">
+        <div class="seg-card-bar"></div>
+        <div class="seg-card-icon">🧪</div>
+        <div class="seg-card-name">Tester</div>
+        <div class="seg-card-count">8,180</div>
+        <div class="seg-card-pct">49.4% ของ community</div>
+        <div class="seg-stats-row">
+          <div class="seg-stat-item"><span class="seg-stat-key">Social handle</span><span class="seg-stat-val">0.0%</span></div>
+          <div class="seg-stat-item"><span class="seg-stat-key">Avg campaigns</span><span class="seg-stat-val">1.0</span></div>
+          <div class="seg-stat-item"><span class="seg-stat-key">PDPA explicit</span><span class="seg-stat-val">91.9%</span></div>
+          <div class="seg-stat-item"><span class="seg-stat-key">High confidence</span><span class="seg-stat-val">0.0%</span></div>
+        </div>
+      </div>
+      <div class="seg-card research" onclick="toggleProfile('research')" id="seg-card-research">
+        <div class="seg-card-bar"></div>
+        <div class="seg-card-icon">📝</div>
+        <div class="seg-card-name">Research</div>
+        <div class="seg-card-count">6,321</div>
+        <div class="seg-card-pct">38.2% ของ community</div>
+        <div class="seg-stats-row">
+          <div class="seg-stat-item"><span class="seg-stat-key">Social handle</span><span class="seg-stat-val">4.7%</span></div>
+          <div class="seg-stat-item"><span class="seg-stat-key">Avg campaigns</span><span class="seg-stat-val">3.6</span></div>
+          <div class="seg-stat-item"><span class="seg-stat-key">PDPA explicit</span><span class="seg-stat-val">86.9%</span></div>
+          <div class="seg-stat-item"><span class="seg-stat-key">High confidence</span><span class="seg-stat-val">27.9%</span></div>
+        </div>
+      </div>
+      <div class="seg-card creator" onclick="toggleProfile('creator')" id="seg-card-creator">
+        <div class="seg-card-bar"></div>
+        <div class="seg-card-icon">📢</div>
+        <div class="seg-card-name">Creator</div>
+        <div class="seg-card-count">2,056</div>
+        <div class="seg-card-pct">12.4% ของ community</div>
+        <div class="seg-stats-row">
+          <div class="seg-stat-item"><span class="seg-stat-key">Social handle</span><span class="seg-stat-val">75.0%</span></div>
+          <div class="seg-stat-item"><span class="seg-stat-key">Avg campaigns</span><span class="seg-stat-val">5.1</span></div>
+          <div class="seg-stat-item"><span class="seg-stat-key">PDPA explicit</span><span class="seg-stat-val">89.6%</span></div>
+          <div class="seg-stat-item"><span class="seg-stat-key">High confidence</span><span class="seg-stat-val">40.2%</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PROFILE EXPAND PANEL -->
+    <div id="profile-panel">
+      <div class="profile-header">
+        <div class="profile-icon" id="p-icon"></div>
+        <div>
+          <div class="profile-title" id="p-title"></div>
+          <div style="font-size:12px;color:var(--muted)" id="p-sub"></div>
+        </div>
+        <button class="profile-close" onclick="closeProfile()">✕</button>
+      </div>
+      <div class="profile-grid" id="p-metrics"></div>
+      <div class="profile-description" id="p-desc"></div>
+    </div>
+
+    <!-- SEGMENT CHART -->
+    <div class="grid-2-3">
+      <div class="panel">
+        <div class="panel-title">Distribution</div>
+        <div class="chart-wrap" style="height:200px;">
+          <canvas id="segPieChart"></canvas>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-title">Behavioral Signals Comparison</div>
+        <div class="chart-wrap" style="height:200px;">
+          <canvas id="segRadarChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RETENTION SECTION -->
+  <div class="section" id="retention">
+    <div class="section-divider">Retention & Gap Analysis</div>
+
+    <div class="grid-3-2">
+      <div class="panel">
+        <div class="panel-title">ความถี่การตอบ</div>
+        <div class="retention-item">
+          <div class="ret-label">1 ครั้ง</div>
+          <div class="ret-bar-bg"><div class="ret-bar-fill" style="width:64.9%;background:linear-gradient(90deg,#7f1d1d,var(--rose));">64.9%</div></div>
+          <div class="ret-val" style="color:var(--rose);">10,751</div>
+        </div>
+        <div class="retention-item">
+          <div class="ret-label">2–3 ครั้ง</div>
+          <div class="ret-bar-bg"><div class="ret-bar-fill" style="width:19.4%;background:linear-gradient(90deg,#7c2d12,var(--coral));">19.4%</div></div>
+          <div class="ret-val" style="color:var(--coral);">3,210</div>
+        </div>
+        <div class="retention-item">
+          <div class="ret-label">4–9 ครั้ง</div>
+          <div class="ret-bar-bg"><div class="ret-bar-fill" style="width:9.6%;background:linear-gradient(90deg,#064e3b,var(--green));">9.6%</div></div>
+          <div class="ret-val" style="color:var(--green);">1,595</div>
+        </div>
+        <div class="retention-item">
+          <div class="ret-label">10+ ครั้ง</div>
+          <div class="ret-bar-bg"><div class="ret-bar-fill" style="width:6%;background:linear-gradient(90deg,#0c4a6e,var(--blue));">6.0%</div></div>
+          <div class="ret-val" style="color:var(--blue);">1,001</div>
+        </div>
+        <div class="so-what" style="margin-top:14px;">
+          💡 <strong>เปลี่ยนแค่ 10%</strong> ของกลุ่มตอบครั้งเดียว = +1,075 คน มากกว่า Creator ทั้ง segment
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">Gap Analysis</div>
+        <div class="gap-metrics">
+          <div class="gap-metric">
+            <div class="gap-metric-val">24.3</div>
+            <div class="gap-metric-label">Mean gap (วัน)</div>
+          </div>
+          <div class="gap-metric">
+            <div class="gap-metric-val" style="color:var(--amber);">2</div>
+            <div class="gap-metric-label">Median gap (วัน)</div>
+          </div>
+          <div class="gap-metric">
+            <div class="gap-metric-val" style="color:var(--rose);">64%</div>
+            <div class="gap-metric-label">กลับมาช้าลง</div>
+          </div>
+          <div class="gap-metric">
+            <div class="gap-metric-val" style="color:var(--green);">32%</div>
+            <div class="gap-metric-label">กลับมาเร็วขึ้น</div>
+          </div>
+        </div>
+        <div class="chart-wrap" style="height:120px;">
+          <canvas id="gapChart"></canvas>
+        </div>
+        <div class="so-what" style="margin-top:12px;">
+          💡 Mean ≠ Median ต่างกัน <strong>12×</strong> → Bimodal: กลับเร็วมาก หรือหายไปนาน ไม่มีระหว่างกลาง
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOPICS SECTION -->
+  <div class="section" id="topics">
+    <div class="section-divider">Topic Landscape</div>
+    <div class="grid-2">
+      <div class="panel">
+        <div class="panel-title">Events per Topic</div>
+        <div class="topic-row">
+          <div class="topic-name">🍔 Food</div>
+          <div class="topic-bar-bg"><div class="topic-bar-fill" style="width:100%;background:linear-gradient(90deg,#7c2d12,var(--coral));"></div></div>
+          <div class="topic-count">12,162</div>
+        </div>
+        <div class="topic-row">
+          <div class="topic-name">💊 Health</div>
+          <div class="topic-bar-bg"><div class="topic-bar-fill" style="width:68.5%;background:linear-gradient(90deg,#064e3b,var(--green));"></div></div>
+          <div class="topic-count">8,329</div>
+        </div>
+        <div class="topic-row">
+          <div class="topic-name">✨ Beauty</div>
+          <div class="topic-bar-bg"><div class="topic-bar-fill" style="width:57%;background:linear-gradient(90deg,#78350f,var(--amber));"></div></div>
+          <div class="topic-count">6,939</div>
+        </div>
+        <div class="topic-row">
+          <div class="topic-name">🌐 Mixed</div>
+          <div class="topic-bar-bg"><div class="topic-bar-fill" style="width:25%;background:var(--surface2);"></div></div>
+          <div class="topic-count">3,039</div>
+        </div>
+        <div class="topic-row">
+          <div class="topic-name">📱 Social</div>
+          <div class="topic-bar-bg"><div class="topic-bar-fill" style="width:24.5%;background:var(--surface2);"></div></div>
+          <div class="topic-count">2,982</div>
+        </div>
+        <div class="topic-row">
+          <div class="topic-name">💻 Tech</div>
+          <div class="topic-bar-bg"><div class="topic-bar-fill" style="width:23%;background:var(--surface2);"></div></div>
+          <div class="topic-count">2,802</div>
+        </div>
+        <div class="topic-row">
+          <div class="topic-name">🎬 Entertainment</div>
+          <div class="topic-bar-bg"><div class="topic-bar-fill" style="width:16%;background:var(--surface2);"></div></div>
+          <div class="topic-count">1,948</div>
+        </div>
+        <div class="topic-row">
+          <div class="topic-name">💰 Finance</div>
+          <div class="topic-bar-bg"><div class="topic-bar-fill" style="width:9.4%;background:var(--surface2);"></div></div>
+          <div class="topic-count">1,147</div>
+        </div>
+        <div class="topic-row">
+          <div class="topic-name">🏡 Lifestyle</div>
+          <div class="topic-bar-bg"><div class="topic-bar-fill" style="width:8.8%;background:var(--surface2);"></div></div>
+          <div class="topic-count">1,069</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">Topic Chart</div>
+        <div class="chart-wrap" style="height:260px;">
+          <canvas id="topicChart"></canvas>
+        </div>
+        <div class="so-what" style="margin-top:14px;">
+          💡 <strong>Beauty</strong> มี social + review rate สูงสุดใน topic ทั้งหมด แม้ events จะเป็นอันดับ 3
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TARGETING SECTION -->
+  <div class="section" id="targeting">
+    <div class="section-divider">Skincare Use Case · Targeting</div>
+
+    <!-- FUNNEL -->
+    <div class="panel" style="margin-bottom:18px;">
+      <div class="panel-title">Qualification Funnel · Beauty Campaign</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:center;">
+        <div class="funnel-wrap">
+          <div class="funnel-row">
+            <div class="funnel-label">ทั้งหมด</div>
+            <div class="funnel-bar-bg"><div class="funnel-bar-fill" style="width:100%;background:linear-gradient(90deg,var(--surface2),var(--dim));color:var(--muted);">16,557</div></div>
+            <div class="funnel-val" style="color:var(--muted);">16,557</div>
+          </div>
+          <div class="funnel-row">
+            <div class="funnel-label">Beauty campaign</div>
+            <div class="funnel-bar-bg"><div class="funnel-bar-fill" style="width:26.8%;background:linear-gradient(90deg,#0c2a4a,var(--blue));color:white;">4,430</div></div>
+            <div class="funnel-val" style="color:var(--blue);">4,430</div>
+          </div>
+          <div class="funnel-row">
+            <div class="funnel-label">+ PDPA explicit</div>
+            <div class="funnel-bar-bg"><div class="funnel-bar-fill" style="width:20.5%;background:linear-gradient(90deg,#0a3d3d,var(--teal));color:white;">3,391</div></div>
+            <div class="funnel-val" style="color:var(--teal);">3,391</div>
+          </div>
+          <div class="funnel-row">
+            <div class="funnel-label">+ open-text</div>
+            <div class="funnel-bar-bg"><div class="funnel-bar-fill" style="width:18.4%;background:linear-gradient(90deg,#2d1f00,var(--amber));color:white;">3,055</div></div>
+            <div class="funnel-val" style="color:var(--amber);">3,055</div>
+          </div>
+          <div class="funnel-row">
+            <div class="funnel-label">+ 2+ campaigns</div>
+            <div class="funnel-bar-bg"><div class="funnel-bar-fill" style="width:17.5%;background:linear-gradient(90deg,#2d0f1f,var(--coral));color:white;font-size:13px;font-weight:800;">2,891 ✓</div></div>
+            <div class="funnel-val" style="color:var(--coral);font-weight:800;">2,891</div>
+          </div>
+        </div>
+        <div>
+          <div style="font-size:12px;font-weight:700;color:var(--amber);margin-bottom:12px;font-family:'DM Mono',monospace;letter-spacing:1px;">QUALIFIED POOL PROFILE</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12px;margin-bottom:12px;">
+            <div style="background:var(--bg);border-radius:8px;padding:10px;border:1px solid var(--border2);">
+              <div style="color:var(--muted);font-size:10px;font-family:'DM Mono',monospace;">หญิง</div>
+              <div style="font-family:'DM Sans','Noto Sans Thai',sans-serif;font-size:18px;font-weight:800;">2,265</div>
+            </div>
+            <div style="background:var(--bg);border-radius:8px;padding:10px;border:1px solid var(--border2);">
+              <div style="color:var(--muted);font-size:10px;font-family:'DM Mono',monospace;">ชาย</div>
+              <div style="font-family:'DM Sans','Noto Sans Thai',sans-serif;font-size:18px;font-weight:800;">582</div>
+            </div>
+            <div style="background:var(--bg);border-radius:8px;padding:10px;border:1px solid var(--border2);">
+              <div style="color:var(--muted);font-size:10px;font-family:'DM Mono',monospace;">มี social</div>
+              <div style="font-family:'DM Sans','Noto Sans Thai',sans-serif;font-size:18px;font-weight:800;color:var(--coral);">34.5%</div>
+            </div>
+            <div style="background:var(--bg);border-radius:8px;padding:10px;border:1px solid var(--border2);">
+              <div style="color:var(--muted);font-size:10px;font-family:'DM Mono',monospace;">สนใจรีวิว</div>
+              <div style="font-family:'DM Sans','Noto Sans Thai',sans-serif;font-size:18px;font-weight:800;color:var(--green);">48.4%</div>
+            </div>
+          </div>
+          <div class="so-what">
+            💡 <strong>79.9%</strong> มี skincare insight เชิงลึก พร้อม qualify เป็น tester ทันที
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TIER CARDS -->
+    <div class="tier-cards">
+      <div class="tier-card gold-card" onclick="toggleTier('gold')" id="tier-gold">
+        <div class="tier-bar"></div>
+        <div class="tier-medal">🥇</div>
+        <div class="tier-name">Gold Tier</div>
+        <div class="tier-count">638</div>
+        <div class="tier-sub">คน</div>
+        <div class="tier-criteria">มี social + สนใจรีวิว + high confidence (4+ campaigns) · Avg effort: 49.7</div>
+      </div>
+      <div class="tier-card silver-card" onclick="toggleTier('silver')" id="tier-silver">
+        <div class="tier-bar"></div>
+        <div class="tier-medal">🥈</div>
+        <div class="tier-name">Silver Tier</div>
+        <div class="tier-count">1,089</div>
+        <div class="tier-sub">คน</div>
+        <div class="tier-criteria">มี social หรือ สนใจรีวิว (อย่างใดอย่างหนึ่ง) · Avg effort: 34.4</div>
+      </div>
+      <div class="tier-card bronze-card" onclick="toggleTier('bronze')" id="tier-bronze">
+        <div class="tier-bar"></div>
+        <div class="tier-medal">🥉</div>
+        <div class="tier-name">Bronze Tier</div>
+        <div class="tier-count">1,164</div>
+        <div class="tier-sub">คน</div>
+        <div class="tier-criteria">ผ่าน qualified แต่ไม่มี social · Avg effort: 34.1</div>
+      </div>
+    </div>
+
+    <!-- TIER EXPAND PANEL -->
+    <div id="tier-panel"></div>
+
+    <!-- GO / NO-GO -->
+    <div class="panel">
+      <div class="panel-title">Scenario: Go / No-Go Decision</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:14px;align-items:start;">
+        <div>
+          <div style="font-size:10px;font-family:'DM Mono',monospace;color:var(--muted);letter-spacing:1px;margin-bottom:8px;">WAVE 1 · Gold</div>
+          <div style="background:var(--bg);border-radius:10px;padding:14px;border:1px solid var(--border2);text-align:center;">
+            <div style="font-family:'DM Sans','Noto Sans Thai',sans-serif;font-size:clamp(18px,1.8vw,24px);font-weight:800;color:var(--gold);">50</div>
+            <div style="font-size:11px;color:var(--muted);">สินค้า + ประเมิน</div>
+          </div>
+        </div>
+        <div>
+          <div style="font-size:10px;font-family:'DM Mono',monospace;color:var(--muted);letter-spacing:1px;margin-bottom:8px;">WAVE 2 · Silver</div>
+          <div style="background:var(--bg);border-radius:10px;padding:14px;border:1px solid var(--border2);text-align:center;">
+            <div style="font-family:'DM Sans','Noto Sans Thai',sans-serif;font-size:clamp(18px,1.8vw,24px);font-weight:800;color:#94a3b8;">70</div>
+            <div style="font-size:11px;color:var(--muted);">ประเมินอย่างเดียว</div>
+          </div>
+        </div>
+        <div>
+          <div style="font-size:10px;font-family:'DM Mono',monospace;color:var(--muted);letter-spacing:1px;margin-bottom:8px;">EXPECTED COMPLETED</div>
+          <div style="background:var(--bg);border-radius:10px;padding:14px;border:1px solid var(--border2);text-align:center;">
+            <div style="font-family:'DM Sans','Noto Sans Thai',sans-serif;font-size:clamp(18px,1.8vw,24px);font-weight:800;color:var(--green);">~72</div>
+            <div style="font-size:11px;color:var(--muted);">120 × 60% accept</div>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <div style="background:rgba(52,211,153,0.08);border:1px solid rgba(52,211,153,0.25);border-radius:10px;padding:12px;text-align:center;">
+            <div style="font-size:12px;font-weight:800;color:var(--green);">GO ✓</div>
+            <div style="font-size:10px;color:var(--muted);margin-top:2px;">avg ≥ 4.0 · pos ≥ 70%</div>
+          </div>
+          <div style="background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.25);border-radius:10px;padding:12px;text-align:center;">
+            <div style="font-size:12px;font-weight:800;color:var(--amber);">ITERATE ⟳</div>
+            <div style="font-size:10px;color:var(--muted);margin-top:2px;">avg 3.0–3.9</div>
+          </div>
+          <div style="background:rgba(251,113,133,0.08);border:1px solid rgba(251,113,133,0.25);border-radius:10px;padding:12px;text-align:center;">
+            <div style="font-size:12px;font-weight:800;color:var(--rose);">NO-GO ✗</div>
+            <div style="font-size:10px;color:var(--muted);margin-top:2px;">avg < 3.0</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<div id="scroll-top" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</div>
+
+<script>
+// ── DATA ──
+const DATA = {
+  all:      { users:16557, events:43719, avg:2.6,  social:'17.4%', socialN:2881,  pdpa:'89.7%' },
+  tester:   { users:8180,  events:8180,  avg:1.0,  social:'0.0%',  socialN:0,     pdpa:'91.9%' },
+  research: { users:6321,  events:22752, avg:3.6,  social:'4.7%',  socialN:297,   pdpa:'86.9%' },
+  creator:  { users:2056,  events:10489, avg:5.1,  social:'75.0%', socialN:1542,  pdpa:'89.6%' },
+};
+
+const SEG_COLORS = { all:'#38bdf8', tester:'#a78bfa', research:'#34d399', creator:'#f97316' };
+const SEG_LABELS = { all:'ทั้งหมด · 16,557 คน', tester:'Tester · 8,180 คน', research:'Research · 6,321 คน', creator:'Creator · 2,056 คน' };
+
+let currentSeg = 'all';
+
+const PROFILES = {
+  tester: {
+    icon: '🧪', name: 'Tester', color: '#a78bfa',
+    sub: '8,180 คน · 49.4% · Primary: ลุ้นรางวัล',
+    metrics: [
+      { val:'8,180', label:'Total Users' },
+      { val:'1.0', label:'Avg Campaigns' },
+      { val:'0%', label:'Has Social' },
+      { val:'91.9%', label:'PDPA Explicit' },
+    ],
+    desc: 'กลุ่มที่ใหญ่ที่สุด ตอบครั้งเดียวแล้วหายไป ส่วนใหญ่มาเพื่อลุ้นรางวัล ไม่มี social handle เลย High confidence 0% เพราะไม่มีการกลับมาให้วัด ถ้าเปลี่ยนแค่ 10% ให้กลับมา = +1,075 คน ซึ่งมากกว่า Creator ทั้ง segment · Strategy: Quick win campaign + รางวัลทันที ภายใน 3 วันหลังตอบครั้งแรก'
+  },
+  research: {
+    icon: '📝', name: 'Research', color: '#34d399',
+    sub: '6,321 คน · 38.2% · Primary: นักเขียนที่เงียบ',
+    metrics: [
+      { val:'6,321', label:'Total Users' },
+      { val:'3.6', label:'Avg Campaigns' },
+      { val:'4.7%', label:'Has Social' },
+      { val:'27.9%', label:'High Confidence' },
+    ],
+    desc: 'เขียน open-text เยอะ ตอบหลาย campaign "นักเขียนที่เงียบ" — มี effort สูง แต่ยังไม่มี social handle มากนัก Power users ส่วนใหญ่ (628 คน = 63%) อยู่ใน segment นี้ Gap median = 0 วัน คือกวาดหลาย campaign ในวันเดียว · Strategy: Best review contest — โพสต์ลง social ได้แต้ม 2× เพื่อ convert 5% = +316 Creators ใหม่'
+  },
+  creator: {
+    icon: '📢', name: 'Creator', color: '#f97316',
+    sub: '2,056 คน · 12.4% · Highest ROI',
+    metrics: [
+      { val:'2,056', label:'Total Users' },
+      { val:'5.1', label:'Avg Campaigns' },
+      { val:'75%', label:'Has Social' },
+      { val:'40.2%', label:'High Confidence' },
+    ],
+    desc: '75% มี social handle, 59% เคยรีวิว พร้อมสร้าง content ทันที Avg campaigns 5.1 — engage สม่ำเสมอที่สุด Gap median = 27 วัน — รอ campaign ที่ตรงใจ pool พร้อมใช้งาน 1,303 คน (high conf) · Strategy: 3 tiers — Micro (ส่งสินค้า+รีวิว) / Event (ไปงาน) / Collab (co-create) DM ล่วงหน้า 7 วัน'
+  }
+};
+
+const TIERS = {
+  gold:   { icon:'🥇', name:'Gold Tier', count:'638', color:'#fbbf24', desc:'มี social + สนใจรีวิว + high confidence (4+ campaigns) · Avg effort score: 49.7 · ใช้เมื่อต้องการ feedback + content พร้อมกัน — ส่งสินค้า 1 ชิ้น ได้ทั้ง feedback + review ฟรี · ตัวอย่าง: หา 30 testers → Filter Gold หญิง 26-45 กทม → Sort effort → DM 50 คน → 60% accept = 30 คน' },
+  silver: { icon:'🥈', name:'Silver Tier', count:'1,089', color:'#94a3b8', desc:'มี social หรือ สนใจรีวิว (อย่างใดอย่างหนึ่ง) · Avg effort score: 34.4 · ใช้เมื่อต้องการ feedback เชิงลึก volume มาก · เหมาะสำหรับ Wave 2 ในการทดสอบสินค้าที่ต้องการ statistical significance' },
+  bronze: { icon:'🥉', name:'Bronze Tier', count:'1,164', color:'#b45309', desc:'ผ่าน qualified แต่ไม่มี social · Avg effort score: 34.1 · ใช้เมื่อต้องการ statistical significance หรือปริมาณ response จำนวนมาก · ข้อจำกัด: ไม่สามารถสร้าง content ได้ แต่ feedback คุณภาพดี' }
+};
+
+// ── SEGMENT FILTER ──
+function setSegment(seg, btn) {
+  currentSeg = seg;
+  document.querySelectorAll('.seg-btn').forEach(b => b.className = 'seg-btn');
+  btn.className = 'seg-btn active-' + seg;
+
+  const d = DATA[seg];
+  document.getElementById('kpi-users').textContent  = d.users.toLocaleString();
+  document.getElementById('kpi-events').textContent = d.events.toLocaleString();
+  document.getElementById('kpi-avg').textContent    = d.avg;
+  document.getElementById('kpi-social').textContent = d.social;
+  document.getElementById('kpi-social-sub').textContent = d.socialN.toLocaleString() + ' คน';
+
+  const dot = document.getElementById('seg-dot');
+  dot.style.background = SEG_COLORS[seg];
+  document.getElementById('seg-label-text').textContent = SEG_LABELS[seg];
+
+  updateSegChart(seg);
+}
+
+// ── PROFILE TOGGLE ──
+let openProfile = null;
+function toggleProfile(seg) {
+  const panel = document.getElementById('profile-panel');
+  const card  = document.getElementById('seg-card-' + seg);
+
+  if (openProfile === seg) {
+    closeProfile();
+    return;
+  }
+
+  document.querySelectorAll('.seg-card').forEach(c => c.classList.remove('selected'));
+  card.classList.add('selected');
+  openProfile = seg;
+
+  const p = PROFILES[seg];
+  document.getElementById('p-icon').textContent  = p.icon;
+  document.getElementById('p-title').textContent = p.name;
+  document.getElementById('p-title').style.color = p.color;
+  document.getElementById('p-sub').textContent   = p.sub;
+  document.getElementById('p-desc').textContent  = p.desc;
+  document.getElementById('p-desc').style.borderLeftColor = p.color;
+
+  const grid = document.getElementById('p-metrics');
+  grid.innerHTML = p.metrics.map(m => `
+    <div class="profile-metric">
+      <div class="profile-metric-val" style="color:${p.color}">${m.val}</div>
+      <div class="profile-metric-label">${m.label}</div>
+    </div>
+  `).join('');
+
+  panel.style.display = 'block';
+  panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function closeProfile() {
+  document.getElementById('profile-panel').style.display = 'none';
+  document.querySelectorAll('.seg-card').forEach(c => c.classList.remove('selected'));
+  openProfile = null;
+}
+
+// ── TIER TOGGLE ──
+let openTier = null;
+function toggleTier(tier) {
+  const panel = document.getElementById('tier-panel');
+  const card  = document.getElementById('tier-' + tier);
+
+  if (openTier === tier) {
+    panel.style.display = 'none';
+    card.classList.remove('tier-selected');
+    openTier = null;
+    return;
+  }
+
+  document.querySelectorAll('.tier-card').forEach(c => c.classList.remove('tier-selected'));
+  card.classList.add('tier-selected');
+  openTier = tier;
+
+  const t = TIERS[tier];
+  panel.innerHTML = `
+    <div style="display:flex;align-items:center;gap:14px;margin-bottom:16px;">
+      <span style="font-size:32px;">${t.icon}</span>
+      <div>
+        <div style="font-family:'DM Sans','Noto Sans Thai',sans-serif;font-size:18px;font-weight:800;color:${t.color};">${t.name}</div>
+        <div style="font-size:12px;color:var(--muted);">${t.count} คน</div>
+      </div>
+      <button onclick="toggleTier('${tier}')" style="margin-left:auto;background:none;border:none;color:var(--muted);font-size:18px;cursor:pointer;">✕</button>
+    </div>
+    <div style="font-size:13px;color:var(--text);line-height:1.8;padding:14px;background:var(--surface);border-radius:10px;border-left:3px solid ${t.color};">${t.desc}</div>
+  `;
+  panel.style.display = 'block';
+  panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+// ── NAV ──
+function setNav(el) {
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  el.classList.add('active');
+}
+
+// ── CHARTS ──
+Chart.defaults.color = '#64748b';
+Chart.defaults.font.family = 'Noto Sans Thai, sans-serif';
+Chart.defaults.font.size = 11;
+
+let segPieChart, segRadarChart;
+
+function initCharts() {
+  // SEG PIE
+  segPieChart = new Chart(document.getElementById('segPieChart'), {
+    type: 'doughnut',
+    data: {
+      labels: ['Tester (49.4%)', 'Research (38.2%)', 'Creator (12.4%)'],
+      datasets: [{
+        data: [8180, 6321, 2056],
+        backgroundColor: ['rgba(167,139,250,0.85)', 'rgba(52,211,153,0.85)', 'rgba(249,115,22,0.85)'],
+        borderColor: '#060b14',
+        borderWidth: 3,
+        hoverOffset: 6,
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false, cutout: '60%',
+      plugins: {
+        legend: { position: 'bottom', labels: { padding: 12, boxWidth: 10, font: { size: 10 } } },
+        tooltip: { callbacks: { label: c => ' ' + c.label + ': ' + c.raw.toLocaleString() + ' คน' }}
+      }
+    }
+  });
+
+  // SEG RADAR
+  segRadarChart = new Chart(document.getElementById('segRadarChart'), {
+    type: 'radar',
+    data: {
+      labels: ['Engagement', 'Completion', 'Effort', 'Campaigns', 'Social', 'Confidence'],
+      datasets: [
+        { label: 'Tester',   data: [20, 80, 15, 10, 0,  0],  borderColor: '#a78bfa', backgroundColor: 'rgba(167,139,250,0.1)', borderWidth: 2, pointRadius: 3 },
+        { label: 'Research', data: [65, 75, 80, 70, 15, 56], borderColor: '#34d399', backgroundColor: 'rgba(52,211,153,0.1)',  borderWidth: 2, pointRadius: 3 },
+        { label: 'Creator',  data: [85, 90, 70, 100,75, 80], borderColor: '#f97316', backgroundColor: 'rgba(249,115,22,0.1)',  borderWidth: 2, pointRadius: 3 },
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position: 'bottom', labels: { padding: 10, boxWidth: 10, font: { size: 10 } } } },
+      scales: {
+        r: {
+          min: 0, max: 100,
+          grid: { color: 'rgba(255,255,255,0.06)' },
+          angleLines: { color: 'rgba(255,255,255,0.06)' },
+          pointLabels: { font: { size: 10 }, color: '#64748b' },
+          ticks: { display: false }
+        }
+      }
+    }
+  });
+
+  // GAP CHART
+  new Chart(document.getElementById('gapChart'), {
+    type: 'bar',
+    data: {
+      labels: ['วันเดียวกัน','1–7','8–14','15–30','31–60','61–90','91–180','180+'],
+      datasets: [{
+        data: [84, 135, 83, 270, 281, 145, 115, 21],
+        backgroundColor: 'rgba(56,189,248,0.6)',
+        borderColor: '#38bdf8',
+        borderWidth: 1,
+        borderRadius: 4,
+        borderSkipped: false,
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => ' ' + c.raw + ' users' } } },
+      scales: {
+        x: { grid: { display: false }, ticks: { font: { size: 9 } } },
+        y: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { font: { size: 9 } } }
+      }
+    }
+  });
+
+  // TOPIC CHART
+  new Chart(document.getElementById('topicChart'), {
+    type: 'bar',
+    data: {
+      labels: ['Food','Health','Beauty','Mixed','Social','Tech','Entertain','Finance','Lifestyle','Pet','Shopping'],
+      datasets: [{
+        data: [12162, 8329, 6939, 3039, 2982, 2802, 1948, 1147, 1069, 832, 774],
+        backgroundColor: [
+          'rgba(249,115,22,0.8)','rgba(52,211,153,0.8)','rgba(251,191,36,0.8)',
+          'rgba(56,189,248,0.6)','rgba(167,139,250,0.6)','rgba(45,212,191,0.6)',
+          'rgba(251,113,133,0.6)','rgba(96,165,250,0.6)','rgba(110,231,183,0.6)',
+          'rgba(148,163,184,0.5)','rgba(148,163,184,0.4)'
+        ],
+        borderRadius: 6, borderSkipped: false,
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      indexAxis: 'y',
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => ' ' + c.raw.toLocaleString() + ' events' } } },
+      scales: {
+        x: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { callback: v => (v/1000)+'k' } },
+        y: { grid: { display: false }, ticks: { font: { size: 10 } } }
+      }
+    }
+  });
+}
+
+function updateSegChart(seg) {
+  if (!segPieChart) return;
+  const alpha = { all: [0.85,0.85,0.85], tester:[1,0.2,0.2], research:[0.2,1,0.2], creator:[0.2,0.2,1] };
+  const a = alpha[seg];
+  segPieChart.data.datasets[0].backgroundColor = [
+    `rgba(167,139,250,${a[0]})`, `rgba(52,211,153,${a[1]})`, `rgba(249,115,22,${a[2]})`
+  ];
+  segPieChart.update();
+
+  if (segRadarChart) {
+    segRadarChart.data.datasets.forEach((ds, i) => {
+      ds.borderWidth = (seg === 'all' || (i===0&&seg==='tester')||(i===1&&seg==='research')||(i===2&&seg==='creator')) ? 2 : 0.5;
+      const targetAlpha = (seg === 'all' || ['tester','research','creator'][i] === seg) ? '0.15' : '0.02';
+      ds.backgroundColor = ds.backgroundColor.replace(/rgba\(([^,]+,[^,]+,[^,]+,)[^)]+\)/, 'rgba($1' + targetAlpha + ')');
+    });
+    segRadarChart.update();
+  }
+}
+
+// ── SCROLL TOP ──
+window.addEventListener('scroll', () => {
+  const btn = document.getElementById('scroll-top');
+  btn.classList.toggle('visible', window.scrollY > 300);
+});
+
+// Highlight nav on scroll
+const sections = ['overview','segments','retention','topics','targeting'];
+window.addEventListener('scroll', () => {
+  let current = 'overview';
+  sections.forEach(id => {
+    const el = document.getElementById(id);
+    if (el && window.scrollY >= el.offsetTop - 120) current = id;
+  });
+  document.querySelectorAll('.nav-item').forEach(n => {
+    n.classList.toggle('active', n.getAttribute('href') === '#'+current);
+  });
+});
+
+// ── INIT ──
+initCharts();
+</script>
+</body>
+</html>
